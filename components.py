@@ -142,7 +142,8 @@ def create_flag_tracker_bar(flag_data, current_lap: int, total_laps: int):
     for f in flag_data:
         try:
             flags.append({"lap": int(f.get("lap_number", 0)), "state": int(f.get("flag_state", 1)), "desc": f.get("comment", "")})
-        except (ValueError, TypeError): continue
+        except (ValueError, TypeError):
+            continue
     
     flags = sorted(flags, key=lambda x: x["lap"])
     if not flags:
