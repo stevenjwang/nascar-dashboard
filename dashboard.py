@@ -6,6 +6,7 @@ from shiny import App, Inputs, Outputs, Session, reactive, render, ui
 from config import BASE_URL_DEFAULT, DEFAULT_REFRESH_SECONDS, RUN_TYPE_LABELS, SERIES_LABELS, FLAG_COLORS
 from utils import fetch_json, fetch_json_cached, normalize_url
 import components as cmp
+import pandas as pd
 
 current_year = datetime.now().year
 
@@ -19,9 +20,22 @@ app_ui = ui.page_fluid(
         ),
         ui.navset_tab(
             ui.nav_panel("Live", ui.tags.div(
-                ui.output_ui("session_card"), ui.output_ui("flag_tracker_section"),
-                ui.output_ui("leaderboard_section"), ui.output_ui("points_section"),
-                ui.output_ui("stage_section"), ui.output_ui("metadata_section"), class_="nav-panel-content"
+                ui.output_ui("session_card"), 
+                ui.output_ui("flag_tracker_section"),
+                ui.tags.section(
+                    ui.tags.h2("Live Leaderboard", class_="section-title"), 
+                    ui.output_data_frame("leaderboard_table")
+                ),
+                ui.tags.section(
+                    ui.tags.h2("Live Standings", class_="section-title"), 
+                    ui.output_data_frame("points_table")
+                ),
+                ui.tags.section(
+                    ui.tags.h2("Live Stage Points", class_="section-title"), 
+                    ui.output_data_frame("stage_table")
+                ),
+                ui.output_ui("metadata_section"), 
+                class_="nav-panel-content"
             )),
             ui.nav_panel("Loop Data", ui.tags.div(
                 ui.tags.div(
@@ -106,22 +120,28 @@ def server(input: Inputs, output: Outputs, session: Session):
         return cmp.build_table_section("Live Flag Tracker", cmp.create_flag_tracker_bar(data["flag_data"], current_lap, total_laps))
     
     @output
-    @render.ui
-    def leaderboard_section():
+    @render.data_frame
+    def leaderboard_table():
         feed = dashboard_data()["feed"]
-        return cmp.build_error_card(feed.get("error")) if not isinstance(feed, dict) or "error" in feed else cmp.build_table_section("Live Leaderboard", cmp.create_leaderboard_table(feed))
+        if not isinstance(feed, dict) or "error" in feed:
+            return render.DataGrid(pd.DataFrame([{"Error": feed.get("error", "Error loading leaderboard")}]))
+        return render.DataGrid(cmp.create_leaderboard_df(feed), selection_mode="none")
 
     @output
-    @render.ui
-    def points_section():
+    @render.data_frame
+    def points_table():
         points = dashboard_data()["points_data"]
-        return cmp.build_error_card(points.get("error")) if isinstance(points, dict) and "error" in points else cmp.build_table_section("Live Standings", cmp.create_points_table(points))
+        if isinstance(points, dict) and "error" in points:
+            return render.DataGrid(pd.DataFrame([{"Error": points.get("error", "Error loading points")}]))
+        return render.DataGrid(cmp.create_points_df(points), selection_mode="none")
 
     @output
-    @render.ui
-    def stage_section():
+    @render.data_frame
+    def stage_table():
         stage = dashboard_data()["stage_data"]
-        return cmp.build_error_card(stage["error"]) if isinstance(stage, dict) and "error" in stage else cmp.build_table_section("Live Stage Points", cmp.create_stage_points_table(stage))
+        if isinstance(stage, dict) and "error" in stage:
+            return render.DataGrid(pd.DataFrame([{"Error": stage.get("error", "Error loading stage points")}]))
+        return render.DataGrid(cmp.create_stage_points_df(stage), selection_mode="none")
 
     @output
     @render.ui

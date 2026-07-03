@@ -1,5 +1,6 @@
 from shiny import ui
 from config import FLAG_COLORS
+import pandas as pd
 
 def build_error_card(message: str):
     return ui.tags.div(ui.tags.strong("Error: "), message, class_="error-card")
@@ -83,7 +84,7 @@ def build_summary_card(title: str, value: str, subtitle: str = "", style: str = 
 def build_table_section(title: str, table_ui, caption: str = ""):
     return ui.tags.section(ui.tags.h2(title, class_="section-title"), table_ui)
 
-def create_leaderboard_table(feed):
+def create_leaderboard_df(feed):
     vehicles = sorted(feed.get("vehicles", []) or [], key=lambda v: v.get("running_position", 999))
     rows = [{
         "Position": v.get("running_position", "—"),
@@ -94,11 +95,11 @@ def create_leaderboard_table(feed):
         "Led": sum(lap.get("end_lap", 0) - lap.get("start_lap", 0) for lap in (v.get("laps_led") or [])),
         "Best Lap": v.get("best_lap_time", "—"),
     } for v in vehicles[:40]]
-    return make_table(["Position", "Car", "Driver", "Gap", "Laps", "Led", "Best Lap"], rows)
+    return pd.DataFrame(rows)
 
-def create_points_table(points):
+def create_points_df(points):
     if not isinstance(points, list):
-        return ui.tags.div("No points standings data available.")
+        return pd.DataFrame([{"Error": "No points standings data available."}])
     rows = [{
         "Pos": item.get("points_position", "—"),
         "Car": item.get("car_number", item.get("vehicle_number", "—")),
@@ -115,12 +116,11 @@ def create_points_table(points):
         "Stage 2 Pts": item.get("stage_2_points", "—"),
         "Fastest Lap": item.get("is_fastest_lap_point", "—"),
     } for item in points[:40]]
-    cols = ["Pos", "Car", "Driver", "Points", "To Leader", "To Next", "Wins", "Top 5", "Top 10", "Poles", "Last Race Pts", "Stage 1 Pts", "Stage 2 Pts", "Fastest Lap"]
-    return make_table(cols, rows)
+    return pd.DataFrame(rows)
 
-def create_stage_points_table(stage_data):
+def create_stage_points_df(stage_data):
     if not stage_data:
-        return ui.tags.div("No stage points data available.")
+        return pd.DataFrame([{"Error": "No stage points data available."}])
     stage_data = [stage_data] if isinstance(stage_data, dict) and "results" in stage_data else stage_data
     rows = []
     for stage in stage_data:
@@ -132,7 +132,7 @@ def create_stage_points_table(stage_data):
                 "Driver": result.get("full_name", "—"),
                 "Points": result.get("stage_points", "—"),
             })
-    return make_table(["Stage", "Pos", "Car", "Driver", "Points"], rows) if rows else ui.tags.div("No stage points results found.")
+    return pd.DataFrame(rows) if rows else pd.DataFrame([{"Error": "No stage points results found."}])
 
 def create_flag_tracker_bar(flag_data, current_lap: int, total_laps: int):
     if not flag_data or not isinstance(flag_data, list):
