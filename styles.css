@@ -49,6 +49,9 @@ section {
 /* Forces navbar brands, text links, and dark-mode items to respect body text color variables */
 .navbar, .navbar .nav-link, .navbar .navbar-brand {
   color: var(--text) !important; 
+  position: sticky !important;
+  top: 0;
+  z-index: 1030;
 }
 
 th, td { 
