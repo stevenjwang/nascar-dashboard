@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 from shiny import App, Inputs, Outputs, Session, reactive, render, ui
 
 from config import BASE_URL_DEFAULT, DEFAULT_REFRESH_SECONDS, RUN_TYPE_LABELS, SERIES_LABELS, FLAG_COLORS
-from utils import fetch_json, normalize_url
+from utils import fetch_json, fetch_json_cached, normalize_url
 import components as cmp
 
 current_year = datetime.now().year
@@ -59,8 +59,8 @@ def server(input: Inputs, output: Outputs, session: Session):
         if not year:
             return {}, {}
         
-        race_data = fetch_json(normalize_url(BASE_URL_DEFAULT, f"cacher/{year}/race_list_basic.json"))
-        drivers_data = fetch_json(normalize_url(BASE_URL_DEFAULT, "cacher/drivers.json"))
+        race_data = fetch_json_cached(normalize_url(BASE_URL_DEFAULT, f"cacher/{year}/race_list_basic.json"))
+        drivers_data = fetch_json_cached(normalize_url(BASE_URL_DEFAULT, "cacher/drivers.json"))
         
         driver_list = drivers_data.get("response", []) if isinstance(drivers_data, dict) and "error" not in drivers_data else (drivers_data if isinstance(drivers_data, list) else [])
         drivers_map = {int(d["Nascar_Driver_ID"]): d.get("Full_Name", "Unknown") for d in driver_list if d.get("Nascar_Driver_ID") is not None and str(d["Nascar_Driver_ID"]).isdigit()}
@@ -72,7 +72,7 @@ def server(input: Inputs, output: Outputs, session: Session):
         if not race_id or race_id == "0":
             return None
         url = normalize_url(BASE_URL_DEFAULT, f"cacher/{input.loop_year()}/{input.loop_series()}/{race_id}/lap-times.json")
-        return fetch_json(url)
+        return fetch_json_cached(url)
 
     @output
     @render.ui
@@ -147,7 +147,8 @@ def server(input: Inputs, output: Outputs, session: Session):
             if race_id not in valid_races:
                 return ui.tags.div(ui.tags.p("Loading race data...", class_="text-muted"))
                 
-        data = fetch_json(normalize_url(BASE_URL_DEFAULT, f"loopstats/prod/{input.loop_year()}/{input.loop_series()}/{race_id}.json"))
+        url = normalize_url(BASE_URL_DEFAULT, f"loopstats/prod/{input.loop_year()}/{input.loop_series()}/{race_id}.json")
+        data = fetch_json_cached(url)
         
         if isinstance(data, dict) and "error" in data: 
             return cmp.build_error_card(f"Could not load loop data: {data['error']}")
