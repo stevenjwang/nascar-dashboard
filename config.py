@@ -1,5 +1,5 @@
 BASE_URL_DEFAULT = "https://cf.nascar.com"
-DEFAULT_REFRESH_SECONDS = 60.0
+DEFAULT_REFRESH_SECONDS = 30.0
 
 HEADERS = {
     "User-Agent": "NASCARShinyDashboard/1.0",

@@ -118,22 +118,6 @@ def create_points_df(points):
     } for item in points[:40]]
     return pd.DataFrame(rows)
 
-def create_stage_points_df(stage_data):
-    if not stage_data:
-        return pd.DataFrame([{"Error": "No stage points data available."}])
-    stage_data = [stage_data] if isinstance(stage_data, dict) and "results" in stage_data else stage_data
-    rows = []
-    for stage in stage_data:
-        for result in stage.get("results", "—")[:10]:
-            rows.append({
-                "Stage": stage.get("stage_number"),
-                "Pos": result.get("position", "—"),
-                "Car": result.get("vehicle_number", "—"),
-                "Driver": result.get("full_name", "—"),
-                "Points": result.get("stage_points", "—"),
-            })
-    return pd.DataFrame(rows) if rows else pd.DataFrame([{"Error": "No stage points results found."}])
-
 def create_flag_tracker_bar(flag_data, current_lap: int, total_laps: int):
     if not flag_data or not isinstance(flag_data, list):
         return ui.tags.div("No flag event data available.")

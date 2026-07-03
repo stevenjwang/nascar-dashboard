@@ -11,7 +11,7 @@ A real-time data visualization dashboard for NASCAR. This project consumes vario
 ## Roadmap
 
 ### Main Feed:
-Initial live feed containing a full race leaderboard and live standings, already running nicely. Will expand with an option to show live loop data and potentially live qualifying results and pit data. Stage points currently revert to 2022 Pocono (huh??).
+Initial live feed containing a full race leaderboard and live standings, already running nicely. Will expand with an option to show live loop data and potentially live qualifying results and pit data. 
 - **Live Feed**: Driven by `https://cf.nascar.com/live/feeds/live-feed.json`.
 - **Live Points**: Driven by `https://cf.nascar.com/live/feeds/live-points.json`.
 

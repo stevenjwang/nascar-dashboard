@@ -10,45 +10,44 @@ import pandas as pd
 
 current_year = datetime.now().year
 
-app_ui = ui.page_fluid(
-    ui.include_css("styles.css"),
-    ui.layout_sidebar(
-        ui.sidebar(
-            ui.tags.h1("NASCAR Dashboard"),
+app_ui = ui.page_navbar(
+    ui.nav_panel("Live", ui.tags.div(
+        ui.tags.div(
             ui.input_numeric("refresh_interval", "Refresh interval (s)", value=DEFAULT_REFRESH_SECONDS, min=5, max=300, step=1),
-            ui.input_dark_mode(id="mode_toggle"),
+            style="margin-bottom: 1rem; max-width: 200px;" 
         ),
-        ui.navset_tab(
-            ui.nav_panel("Live", ui.tags.div(
-                ui.output_ui("session_card"), 
-                ui.output_ui("flag_tracker_section"),
-                ui.tags.section(
-                    ui.tags.h2("Live Leaderboard", class_="section-title"), 
-                    ui.output_data_frame("leaderboard_table")
-                ),
-                ui.tags.section(
-                    ui.tags.h2("Live Standings", class_="section-title"), 
-                    ui.output_data_frame("points_table")
-                ),
-                ui.tags.section(
-                    ui.tags.h2("Live Stage Points", class_="section-title"), 
-                    ui.output_data_frame("stage_table")
-                ),
-                ui.output_ui("metadata_section"), 
-                class_="nav-panel-content"
-            )),
-            ui.nav_panel("Loop Data", ui.tags.div(
-                ui.tags.div(
-                    ui.input_select("loop_year", "Year", choices={str(y): str(y) for y in range(current_year, 2018, -1)}),
-                    ui.input_select("loop_series", "Series", choices={"1": "Cup", "2": "Xfinity", "3": "Trucks"}),
-                    ui.input_select("loop_race", "Race", choices={"0": "Loading..."}),
-                    class_="loop-inputs-container",
-                ),
-                ui.output_ui("loop_data_section"),
-                output_widget("loop_position_plot"), output_widget("loop_laptime_plot"), class_="nav-panel-content"
-            )),
+        ui.output_ui("session_card"), 
+        ui.output_ui("flag_tracker_section"),
+        ui.tags.section(
+            ui.tags.h2("Live Leaderboard", class_="section-title"), 
+            ui.output_data_frame("leaderboard_table")
         ),
+        ui.tags.section(
+            ui.tags.h2("Live Standings", class_="section-title"), 
+            ui.output_data_frame("points_table")
+        ),
+        ui.output_ui("metadata_section"), 
+        class_="nav-panel-content"
+    )),
+    ui.nav_panel("Loop Data", ui.tags.div(
+        ui.tags.div(
+            ui.input_select("loop_year", "Year", choices={str(y): str(y) for y in range(current_year, 2018, -1)}),
+            ui.input_select("loop_series", "Series", choices={"1": "Cup", "2": "Xfinity", "3": "Trucks"}),
+            ui.input_select("loop_race", "Race", choices={"0": "Loading..."}),
+            class_="loop-inputs-container",
+        ),
+        ui.output_ui("loop_data_section"),
+        output_widget("loop_position_plot"), output_widget("loop_laptime_plot"), class_="nav-panel-content"
+    )),
+    
+    ui.nav_spacer(),
+    
+    ui.nav_control(
+        ui.input_dark_mode(id="mode_toggle")
     ),
+
+    title="NASCAR Dashboard",
+    header=ui.include_css("styles.css")
 )
 
 def server(input: Inputs, output: Outputs, session: Session):
@@ -62,7 +61,6 @@ def server(input: Inputs, output: Outputs, session: Session):
             "feed": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-feed.json")),
             "flag_data": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-flag-data.json")),
             "points_data": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-points.json")),
-            "stage_data": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-stage-points.json")),
             "updated_at": datetime.now(),
         }
 
@@ -134,14 +132,6 @@ def server(input: Inputs, output: Outputs, session: Session):
         if isinstance(points, dict) and "error" in points:
             return render.DataGrid(pd.DataFrame([{"Error": points.get("error", "Error loading points")}]))
         return render.DataGrid(cmp.create_points_df(points), selection_mode="none")
-
-    @output
-    @render.data_frame
-    def stage_table():
-        stage = dashboard_data()["stage_data"]
-        if isinstance(stage, dict) and "error" in stage:
-            return render.DataGrid(pd.DataFrame([{"Error": stage.get("error", "Error loading stage points")}]))
-        return render.DataGrid(cmp.create_stage_points_df(stage), selection_mode="none")
 
     @output
     @render.ui

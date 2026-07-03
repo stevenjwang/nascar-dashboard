@@ -16,7 +16,7 @@
 html[data-bs-theme="dark"] {
   --bg: #000000;
   --surface: transparent;
-  --text: #ffffff;
+  --text: #ddd;
   --sidebar-bg: linear-gradient(180deg, #806000, #52000f 400px, #002033 800px 1040px, transparent);
   --flag-green: #060;
   --flag-yellow: #660;
@@ -39,10 +39,16 @@ section {
   background: var(--bg); 
 }
 
-aside.sidebar { 
-  background: var(--surface); 
-  color: var(--text); 
-  border-image: var(--mainborder) 1; 
+.navbar { 
+  background: var(--bg) !important; 
+  border-width: 0 0 3px 0 !important; 
+  border-style: solid !important;
+  border-image: var(--border2) 1 !important; 
+}
+
+/* Forces navbar brands, text links, and dark-mode items to respect body text color variables */
+.navbar, .navbar .nav-link, .navbar .navbar-brand {
+  color: var(--text) !important; 
 }
 
 th, td { 
