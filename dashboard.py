@@ -123,7 +123,7 @@ def server(input: Inputs, output: Outputs, session: Session):
         feed = dashboard_data()["feed"]
         if not isinstance(feed, dict) or "error" in feed:
             return render.DataGrid(pd.DataFrame([{"Error": feed.get("error", "Error loading leaderboard")}]))
-        return render.DataGrid(cmp.create_leaderboard_df(feed), selection_mode="none")
+        return render.DataGrid(cmp.create_leaderboard_df(feed), selection_mode="none", height="auto")
 
     @output
     @render.data_frame
@@ -131,7 +131,7 @@ def server(input: Inputs, output: Outputs, session: Session):
         points = dashboard_data()["points_data"]
         if isinstance(points, dict) and "error" in points:
             return render.DataGrid(pd.DataFrame([{"Error": points.get("error", "Error loading points")}]))
-        return render.DataGrid(cmp.create_points_df(points), selection_mode="none")
+        return render.DataGrid(cmp.create_points_df(points), selection_mode="none", height="auto")
 
     @output
     @render.ui

@@ -59,6 +59,8 @@ th, td {
   border-bottom: var(--border); 
   color: var(--text); 
   vertical-align: middle;
+  padding: 4px 8px !important; 
+  white-space: nowrap;
 }
 
 table { 
