@@ -207,6 +207,6 @@ html[data-bs-theme="dark"] .toggle-container .form-check-input:focus {
 .loop-inputs-container {
   display: flex;
   gap: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   align-items: flex-end;
 }
