@@ -10,7 +10,7 @@
   --flag-yellow: #ffb;
   --flag-red: #fbb;
   --flag-white: #fff;
-  --flag-checkered: #bbb;
+  --flag-checkered: #ccc;
 }
 
 html[data-bs-theme="dark"] {
@@ -124,7 +124,7 @@ table {
 
 .toggle-container {
   display: flex;
-  gap: 1.5rem;
+  gap: 1rem;
   margin-bottom: 0.5rem;
 }
 
