@@ -45,8 +45,6 @@ section {
   border-style: solid !important;
   border-image: var(--border2) 1 !important; 
 }
-
-/* Forces navbar brands, text links, and dark-mode items to respect body text color variables */
 .navbar, .navbar .nav-link, .navbar .navbar-brand {
   color: var(--text) !important; 
   position: sticky !important;
@@ -127,7 +125,7 @@ table {
 .toggle-container {
   display: flex;
   gap: 1.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .toggle-container .form-check-input:checked {
@@ -137,8 +135,7 @@ table {
 
 .toggle-container .form-check-input:focus {
   border-color: var(--flag-green);
-  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--flag-green) 25%, transparent);
-  
+  box-shadow: 0 0 0 0.15rem color-mix(in srgb, var(--flag-green) 75%, transparent);
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba(0,0,0,0.25)'/%3e%3c/svg%3e");
 }
 
@@ -149,8 +146,7 @@ html[data-bs-theme="dark"] .toggle-container .form-check-input:focus {
 
 .toggle-container .form-check-input:checked:focus {
   background-color: var(--flag-green);
-  border-color: var(--flag-green);
-  
+  border-color: var(--flag-green);  
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
 }
 
