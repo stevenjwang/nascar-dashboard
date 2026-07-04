@@ -90,11 +90,12 @@ def create_leaderboard_df(feed):
         "Position": v.get("running_position", "—"),
         "Start": v.get("starting_position", "—"),
         "Car": v.get("vehicle_number", "—"),
+        "Mfg": v.get("vehicle_manufacturer", "—"),
         "Driver": (v.get("driver") or {}).get("full_name", "—"),
         "Gap": v.get("delta", "—"),
         "Laps": v.get("laps_completed", "—"),
         "Led": sum(lap.get("end_lap", 0) - lap.get("start_lap", 0) for lap in (v.get("laps_led") or [])),
-        "Mfg": v.get("vehicle_manufacturer", "—"),
+        "Chase": "Yes" if v.get("is_in_chase") else "No",
         
         # New Optional Loop Stats
         "Last Lap": v.get("last_lap_time", "—"),
@@ -138,7 +139,8 @@ def create_points_df(points):
         "Stage 1 Pts": item.get("stage_1_points", "—"),
         "Stage 2 Pts": item.get("stage_2_points", "—"),
         "Fastest Lap": item.get("is_fastest_lap_point", "—"),
-    } for item in points[:40]]
+        "Chase": "Yes" if item.get("is_in_chase") else "No",
+    } for item in points]
     return pd.DataFrame(rows)
 
 def create_flag_tracker_bar(flag_data, current_lap: int, total_laps: int):

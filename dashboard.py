@@ -21,7 +21,7 @@ app_ui = ui.page_navbar(
         ui.tags.section(
             ui.tags.h2("Live Leaderboard", class_="section-title"),
             ui.tags.div(
-                ui.input_switch("show_loop_cols", "Show Loop Stats", value=False),
+                ui.input_switch("show_loop_cols", "Show Loop Data", value=False),
                 ui.input_switch("show_speed_cols", "Show Speeds", value=False),
                 ui.input_switch("show_status_cols", "Show Status", value=False),
                 class_="toggle-container"
@@ -133,13 +133,13 @@ def server(input: Inputs, output: Outputs, session: Session):
         
         df = cmp.create_leaderboard_df(feed)
         
-        base_cols = ["Position", "Start", "Car", "Driver", "Gap", "Last Lap", "Laps", "Led", "Mfg"]
+        base_cols = ["Position", "Start", "Car", "Mfg", "Driver", "Chase", "Gap", "Laps", "Led"]
         
         selected_optional_cols = []
                 
         if input.show_loop_cols():
             selected_optional_cols.extend([
-                "Best Lap", "T15 Passes", "Passes", "+/-", "Passed", "Avg Pos", "FLaps", "Gain Laps"
+                "Last Lap", "Best Lap", "T15 Passes", "Passes", "+/-", "Passed", "Avg Pos", "FLaps", "Gain Laps"
             ])
 
         if input.show_speed_cols():
@@ -179,7 +179,7 @@ def server(input: Inputs, output: Outputs, session: Session):
     def loop_data_section():
         race_id = input.loop_race()
         if not race_id or race_id == "0": 
-            return ui.tags.div(ui.tags.p("Please select a valid race to view loop stats."))
+            return ui.tags.div(ui.tags.p("Please select a valid race to view loop data."))
 
         race_data, drivers_map = loop_year_resources()
         if isinstance(race_data, dict):
@@ -208,7 +208,7 @@ def server(input: Inputs, output: Outputs, session: Session):
             rows.append(row)
             
         rows.sort(key=lambda x: float(x.get("Finish", 999)) if str(x.get("Finish")).isdigit() else 999)
-        return cmp.build_table_section("Loop Statistics", cmp.make_sortable_table(["Graph"] + list(col_mapping.keys()), rows, table_id="loop-stats-table"))
+        return cmp.build_table_section("Loop Data", cmp.make_sortable_table(["Graph"] + list(col_mapping.keys()), rows, table_id="loop-stats-table"))
 
     def get_base_layout(is_dark):
         return dict(template="plotly_dark" if is_dark else "plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=40, r=40, t=40, b=40))

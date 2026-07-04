@@ -6,11 +6,11 @@
   --border2: linear-gradient(90deg, #FFD659, #E4002B 50.74%, #007AC2);
   --border: 1px solid #555555;
   --sidebar-bg: linear-gradient(180deg, #fff0c2, #ff99ac 400px, #ccecff 800px 1040px, transparent);
-  --flag-green: #9f9;
-  --flag-yellow: #ff9;
-  --flag-red: #f99;
+  --flag-green: #bfb;
+  --flag-yellow: #ffb;
+  --flag-red: #fbb;
   --flag-white: #fff;
-  --flag-checkered: #999;
+  --flag-checkered: #bbb;
 }
 
 html[data-bs-theme="dark"] {
@@ -18,11 +18,11 @@ html[data-bs-theme="dark"] {
   --surface: transparent;
   --text: #ddd;
   --sidebar-bg: linear-gradient(180deg, #806000, #52000f 400px, #002033 800px 1040px, transparent);
-  --flag-green: #060;
-  --flag-yellow: #660;
-  --flag-red: #600;
+  --flag-green: #050;
+  --flag-yellow: #550;
+  --flag-red: #500;
   --flag-white: #fff;
-  --flag-checkered: #666;
+  --flag-checkered: #555;
 }
 
 h1, h2, h3, h4, h5, h6 { 
