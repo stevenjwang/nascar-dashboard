@@ -19,11 +19,18 @@ app_ui = ui.page_navbar(
         ui.output_ui("session_card"), 
         ui.output_ui("flag_tracker_section"),
         ui.tags.section(
-            ui.tags.h2("Live Leaderboard", class_="section-title"), 
+            ui.tags.h2("Live Leaderboard", class_="section-title"),
+            ui.tags.div(
+                ui.input_switch("show_loop_cols", "Show Loop Stats", value=False),
+                ui.input_switch("show_speed_cols", "Show Speeds", value=False),
+                ui.input_switch("show_status_cols", "Show Status", value=False),
+                class_="toggle-container"
+            ),
             ui.output_data_frame("leaderboard_table")
         ),
+
         ui.tags.section(
-            ui.tags.h2("Live Standings", class_="section-title"), 
+            ui.tags.h2("Live Cup Standings", class_="section-title"), 
             ui.output_data_frame("points_table")
         ),
         ui.output_ui("metadata_section"), 
@@ -123,7 +130,30 @@ def server(input: Inputs, output: Outputs, session: Session):
         feed = dashboard_data()["feed"]
         if not isinstance(feed, dict) or "error" in feed:
             return render.DataGrid(pd.DataFrame([{"Error": feed.get("error", "Error loading leaderboard")}]))
-        return render.DataGrid(cmp.create_leaderboard_df(feed), selection_mode="none", height="auto")
+        
+        df = cmp.create_leaderboard_df(feed)
+        
+        base_cols = ["Position", "Start", "Car", "Driver", "Gap", "Last Lap", "Laps", "Led", "Mfg"]
+        
+        selected_optional_cols = []
+                
+        if input.show_loop_cols():
+            selected_optional_cols.extend([
+                "Best Lap", "T15 Passes", "Passes", "+/-", "Passed", "Avg Pos", "FLaps", "Gain Laps"
+            ])
+
+        if input.show_speed_cols():
+            selected_optional_cols.extend([
+                "Last", "Best", "Avg", "Restart"
+            ])
+
+        if input.show_status_cols():
+            selected_optional_cols.extend(["On Track", "DVP"])
+        
+        final_cols = base_cols + selected_optional_cols
+        valid_cols = [col for col in final_cols if col in df.columns]
+        
+        return render.DataGrid(df[valid_cols], selection_mode="none", height="auto")
 
     @output
     @render.data_frame

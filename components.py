@@ -88,12 +88,35 @@ def create_leaderboard_df(feed):
     vehicles = sorted(feed.get("vehicles", []) or [], key=lambda v: v.get("running_position", 999))
     rows = [{
         "Position": v.get("running_position", "—"),
+        "Start": v.get("starting_position", "—"),
         "Car": v.get("vehicle_number", "—"),
         "Driver": (v.get("driver") or {}).get("full_name", "—"),
         "Gap": v.get("delta", "—"),
         "Laps": v.get("laps_completed", "—"),
         "Led": sum(lap.get("end_lap", 0) - lap.get("start_lap", 0) for lap in (v.get("laps_led") or [])),
+        "Mfg": v.get("vehicle_manufacturer", "—"),
+        
+        # New Optional Loop Stats
+        "Last Lap": v.get("last_lap_time", "—"),
         "Best Lap": v.get("best_lap_time", "—"),
+        "Passes": v.get("passes_made", "—"),
+        "+/-": v.get("passing_differential", "—"),
+        "Passed": v.get("times_passed", "—"),
+        "T15 Passes": v.get("quality_passes", "—"),
+        "Avg Pos": v.get("average_running_position", "—"),
+        "FLaps": v.get("fastest_laps_run", "—"),
+        "Gain Laps": v.get("laps_position_improved", "—"),
+
+        # Speeds
+        "Last": v.get("last_lap_speed", "—"),
+        "Best": v.get("best_lap_speed", "—"),
+        "Avg": v.get("average_speed", "—"),
+        "Restart": v.get("average_restart_speed", "—"),
+
+        # Status
+        "On Track": "Yes" if v.get("is_on_track") else "No",
+        "DVP": "Yes" if v.get("is_on_dvp") else "No",
+        
     } for v in vehicles[:40]]
     return pd.DataFrame(rows)
 
