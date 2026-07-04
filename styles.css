@@ -122,6 +122,18 @@ table {
   margin-bottom: 1rem;
 }
 
+.refresh-container {
+  margin-bottom: 1rem;
+  max-width: 150px;
+}
+
+/* Match the rounded corners and theme borders for the numeric input */
+.refresh-container input {
+  border-radius: 0.67rem;
+  border: var(--border);
+  padding: 0.375rem 0.75rem; /* Standard comfortable Bootstrap padding */
+}
+
 .toggle-container {
   display: flex;
   gap: 1rem;

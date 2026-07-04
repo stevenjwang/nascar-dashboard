@@ -14,7 +14,7 @@ app_ui = ui.page_navbar(
     ui.nav_panel("Live", ui.tags.div(
         ui.tags.div(
             ui.input_numeric("refresh_interval", "Refresh interval (s)", value=DEFAULT_REFRESH_SECONDS, min=5, max=300, step=1),
-            style="margin-bottom: 1rem; max-width: 200px;" 
+            class_="refresh-container"
         ),
         ui.output_ui("session_card"), 
         ui.output_ui("flag_tracker_section"),
