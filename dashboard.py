@@ -144,7 +144,7 @@ def server(input: Inputs, output: Outputs, session: Session):
 
         if input.show_speed_cols():
             selected_optional_cols.extend([
-                "Last", "Best", "Avg", "Restart"
+                "Last Sp", "Best Sp", "Avg Sp", "Restart Sp"
             ])
 
         if input.show_status_cols():

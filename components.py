@@ -109,10 +109,10 @@ def create_leaderboard_df(feed):
         "Gain Laps": v.get("laps_position_improved", "—"),
 
         # Speeds
-        "Last": v.get("last_lap_speed", "—"),
-        "Best": v.get("best_lap_speed", "—"),
-        "Avg": v.get("average_speed", "—"),
-        "Restart": v.get("average_restart_speed", "—"),
+        "Last Sp": v.get("last_lap_speed", "—"),
+        "Best Sp": v.get("best_lap_speed", "—"),
+        "Avg Sp": v.get("average_speed", "—"),
+        "Restart Sp": v.get("average_restart_speed", "—"),
 
         # Status
         "On Track": "Yes" if v.get("is_on_track") else "No",
@@ -138,7 +138,7 @@ def create_points_df(points):
         "Last Race Pts": item.get("points_earned_this_race", "—"),
         "Stage 1 Pts": item.get("stage_1_points", "—"),
         "Stage 2 Pts": item.get("stage_2_points", "—"),
-        "Fastest Lap": item.get("is_fastest_lap_point", "—"),
+        "Fastest Lap": "Yes" if item.get("is_fastest_lap_point") else "No",
         "Chase": "Yes" if item.get("is_in_chase") else "No",
     } for item in points]
     return pd.DataFrame(rows)
