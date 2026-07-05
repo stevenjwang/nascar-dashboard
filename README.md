@@ -131,7 +131,7 @@ The dashboard will start and automatically begin fetching live NASCAR data. Open
 ### Ideas
 - 📋 Live qualifying data
 - 📋 Pit stop analytics
-- 📋 Statistical comparison
+- 📋 Statistical analysis of Driver Rating per team
 
 ## Contributing
 
