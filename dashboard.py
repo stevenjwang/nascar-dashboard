@@ -30,7 +30,7 @@ app_ui = ui.page_navbar(
         ),
 
         ui.tags.section(
-            ui.tags.h2("Live Cup Standings", class_="section-title"), 
+            ui.tags.h2("Live Standings", class_="section-title"), 
             ui.output_data_frame("points_table")
         ),
         ui.output_ui("metadata_section"), 

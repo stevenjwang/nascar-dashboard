@@ -1,50 +1,51 @@
 # NASCAR Dashboard
 
-A real-time interactive web dashboard for live NASCAR race data, built with Python and Shiny. This dashboard provides live race updates, driver standings, loop data analytics, and historical performance metrics with a responsive, modern UI.
+A real-time interactive web dashboard for live NASCAR race data, built with Python and Shiny. This dashboard provides live race updates, driver standings, loop data analytics, and historical performance metrics.
 
 ## Overview
 
-This dashboard consumes NASCAR's official JSON endpoints to deliver real-time race intelligence. It features a live leaderboard with detailed driver telemetry, current standings, historical loop data analysis, and lap-by-lap performance tracking. The responsive design supports both light and dark modes.
+This dashboard consumes NASCAR's official JSON endpoints to deliver real-time race intelligence. Features a live leaderboard with detailed driver telemetry, current standings, historical loop data analysis, and lap-by-lap performance tracking, in both light and dark modes. Currently deployed on [Posit Connect Cloud](https://stevenjwang-nascar.share.connect.posit.cloud/).
 
 ## Features
 
 ### Live Race Feed
-- **Real-time Leaderboard**: Live lap-by-lap race position updates with driver names, car numbers, and manufacturers
-- **Detailed Driver Telemetry**: Optional columns for loop data, speed metrics, and on-track status
-- **Live Cup Standings**: Current driver points and championship rankings
-- **Flag Tracker**: Visual representation of race status (green, yellow, red, checkered)
-- **Session Information**: Current race details, track name, session type, and lap progress
+- **Real-time Leaderboard**: Live lap-by-lap position updates with driver names, car numbers, and manufacturers
+- **Optional Telemetry Columns**: Show/hide loop data (lap times, passes, position changes), speed metrics, and on-track status
+- **Live Standings**: Current driver points and championship rankings
+- **Flag Tracker**: Visual representation of flag status with caution/incident history
+- **Session Details**: Current race name, track, session type, leader, and lap progress
 
 ### Loop Data Analytics
-- **Year/Series Selection**: Browse historical data from 2018-present across Cup, Xfinity, and Truck Series
-- **Interactive Position Graphs**: Visualize driver running position changes throughout selected races
-- **Lap Time Analysis**: Compare driver lap time performance with min/max range calculations
-- **Driver Filtering**: Select specific drivers to compare across detailed metrics (finishing position, average position, best/worst position, etc.)
-- **Comprehensive Statistics**: Track passing metrics, gained/lost laps, and position changes
+- **Historical Data**: Browse races from 2018–present across Cup, Xfinity, and Truck Series
+- **Interactive Charts**: Running position and lap time visualizations for selected drivers
+- **Fastest Lap Tracking**: Tables showing fastest laps, consistency metrics, and passing statistics
+- **Driver Comparison**: Select and compare multiple drivers' positions and lap times
 
 ### User Experience
-- **Automatic Data Refresh**: Configurable refresh intervals (5-300 seconds) for live data
-- **Dark/Light Mode**: Toggle between themes for comfortable viewing
-- **Responsive Tables**: Sortable data grids with optional column visibility
-- **Error Handling**: Graceful error messages for data loading issues
+- **Configurable Refresh**: Update interval slider (5–300 seconds) for live data
+- **Dark/Light Mode**: Toggle theme for comfortable viewing
+- **Responsive Tables**: Sortable columns with optional column filtering
 
 ## Data Sources
 
-All live race and standings data is fetched from NASCAR's official JSON endpoints:
-- `https://cf.nascar.com/live/feeds/live-feed.json` — Live race feed with vehicle positions and lap data
-- `https://cf.nascar.com/live/feeds/live-points.json` — Current season standings
-- `https://cf.nascar.com/live/feeds/live-flag-data.json` — Flag state and caution data
-- `https://cf.nascar.com/cacher/` — Historical race results and driver information
-- `https://cf.nascar.com/loopstats/prod/` — Historical loop data and performance metrics
+All data is fetched from NASCAR's official JSON endpoints:
+- **Live Feed**: `https://cf.nascar.com/live/feeds/live-feed.json`
+- **Live Points**: `https://cf.nascar.com/live/feeds/live-points.json`
+- **Live Stage Points**: `https://cf.nascar.com/live/feeds/live-stage-points.json`
+- **Live Flag Data**: `https://cf.nascar.com/live/feeds/live-flag-data.json`
+- **Lap Times**: `https://cf.nascar.com/cacher/{year}/{series}/{race_id}/lap-times.json`
+- **Lap Notes**: `https://cf.nascar.com/cacher/{year}/{series}/{race_id}/lap-notes.json`
+- **Loop Stats**: `https://cf.nascar.com/loopstats/prod/{year}/{series}/{race_id}.json`
+- **Race List**: `https://cf.nascar.com/cacher/{year}/race_list_basic.json`
 
 ## Tech Stack
 
-- **Backend**: Python (84.7%)
+- **Backend**: Python
   - [Shiny](https://github.com/posit-dev/py-shiny) — Interactive web framework
   - [Plotly](https://plotly.com/) — Interactive data visualization
   - [Pandas](https://pandas.pydata.org/) — Data manipulation and analysis
   - [HTTPX](https://www.python-httpx.org/) — Async HTTP requests
-- **Frontend**: CSS (15.3%)
+- **Frontend**: CSS
   - Custom responsive styling with CSS variables
   - Dark/light mode theming
 
@@ -103,7 +104,7 @@ The dashboard will start and automatically begin fetching live NASCAR data. Open
 - Use the **toggles** to show/hide optional columns (Loop Data, Speeds, Status)
 - View the **Session Card** for current race info, track, and leader details
 - Monitor the **Flag Tracker** to see caution and incident history
-- Check the **Cup Standings** for championship points
+- Check the **Live Standings** for championship points
 
 ### Loop Data Tab
 1. Select a **Year** (2018-present)
@@ -111,43 +112,6 @@ The dashboard will start and automatically begin fetching live NASCAR data. Open
 3. Pick a **Race** from the selected year/series
 4. **Check driver boxes** in the table to compare their performance
 5. View **interactive graphs** showing running positions and lap times for selected drivers
-
-## API Response Structure
-
-The dashboard expects NASCAR API responses in the following formats:
-
-### Live Feed (`live-feed.json`)
-```json
-{
-  "run_name": "...",
-  "track_name": "...",
-  "series_id": 1,
-  "run_type": 3,
-  "lap_number": 25,
-  "laps_in_race": 400,
-  "flag_state": 1,
-  "vehicles": [
-    {
-      "vehicle_number": "3",
-      "running_position": 1,
-      "driver": { "full_name": "..." },
-      ...
-    }
-  ]
-}
-```
-
-### Points (`live-points.json`)
-```json
-[
-  {
-    "driver_id": 123,
-    "full_name": "...",
-    "points": 2500,
-    ...
-  }
-]
-```
 
 ## Performance Considerations
 
@@ -164,17 +128,10 @@ The dashboard expects NASCAR API responses in the following formats:
 - ✅ Interactive lap time and position graphs
 - ✅ Dark/light mode support
 
-### In Progress
-- 🔄 Advanced filtering and search
-- 🔄 Driver comparison tools
-- 🔄 Historical trend analysis
-
-### Planned
-- 📋 Race calendar and schedule
+### Ideas
+- 📋 Live qualifying data
 - 📋 Pit stop analytics
-- 📋 Weather conditions overlay
-- 📋 Customizable dashboards
-- 📋 Data export functionality
+- 📋 Statistical comparison
 
 ## Contributing
 
@@ -185,10 +142,6 @@ Contributions are welcome! To contribute:
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ## Credits
 
