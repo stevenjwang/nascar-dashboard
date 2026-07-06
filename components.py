@@ -87,7 +87,7 @@ def build_table_section(title: str, table_ui, caption: str = ""):
 def create_leaderboard_df(feed):
     vehicles = sorted(feed.get("vehicles", []) or [], key=lambda v: v.get("running_position", 999))
     rows = [{
-        "Position": v.get("running_position", "—"),
+        "Pos": v.get("running_position", "—"),
         "Start": v.get("starting_position", "—"),
         "Car": v.get("vehicle_number", "—"),
         "Mfg": v.get("vehicle_manufacturer", "—"),
@@ -115,7 +115,7 @@ def create_leaderboard_df(feed):
         "Restart Sp": v.get("average_restart_speed", "—"),
 
         # Status
-        "On Track": "Yes" if v.get("is_on_track") else "No",
+        "Running": "Yes" if v.get("is_on_track") else "No",
         "DVP": "Yes" if v.get("is_on_dvp") else "No",
         
     } for v in vehicles[:40]]

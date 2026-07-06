@@ -133,13 +133,13 @@ def server(input: Inputs, output: Outputs, session: Session):
         
         df = cmp.create_leaderboard_df(feed)
         
-        base_cols = ["Position", "Start", "Car", "Mfg", "Driver", "Chase", "Gap", "Laps", "Led"]
+        base_cols = ["Pos", "Start", "Car", "Mfg", "Driver", "Chase", "Gap", "Laps", "Led"]
         
         selected_optional_cols = []
                 
         if input.show_loop_cols():
             selected_optional_cols.extend([
-                "Last Lap", "Best Lap", "T15 Passes", "Passes", "+/-", "Passed", "Avg Pos", "FLaps", "Gain Laps"
+                "Avg Pos", "Last Lap", "Best Lap", "Passes", "Passed", "+/-", "T15 Passes", "FLaps", "Gain Laps"
             ])
 
         if input.show_speed_cols():
@@ -148,7 +148,7 @@ def server(input: Inputs, output: Outputs, session: Session):
             ])
 
         if input.show_status_cols():
-            selected_optional_cols.extend(["On Track", "DVP"])
+            selected_optional_cols.extend(["Running", "DVP"])
         
         final_cols = base_cols + selected_optional_cols
         valid_cols = [col for col in final_cols if col in df.columns]
