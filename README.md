@@ -44,7 +44,7 @@ All data is fetched from NASCAR's official JSON endpoints:
   - [Shiny](https://github.com/posit-dev/py-shiny) — Interactive web framework
   - [Plotly](https://plotly.com/) — Interactive data visualization
   - [Pandas](https://pandas.pydata.org/) — Data manipulation and analysis
-  - [HTTPX](https://www.python-httpx.org/) — Async HTTP requests
+  - [Requests](https://requests.readthedocs.io/) — NASCAR JSON API requests
 - **Frontend**: CSS
   - Custom responsive styling with CSS variables
   - Dark/light mode theming
