@@ -1,10 +1,17 @@
 from datetime import datetime
+
 from shinywidgets import output_widget, render_plotly
 import plotly.graph_objects as go
 from shiny import App, Inputs, Outputs, Session, reactive, render, ui
 
-from config import BASE_URL_DEFAULT, DEFAULT_REFRESH_SECONDS, RUN_TYPE_LABELS, SERIES_LABELS, FLAG_COLORS
-from utils import fetch_json, fetch_json_cached, normalize_url
+from config import DEFAULT_REFRESH_SECONDS, RUN_TYPE_LABELS, SERIES_LABELS, FLAG_COLORS
+from services import (
+    extract_loop_stats_drivers,
+    fetch_dashboard_data,
+    fetch_loop_lap_data,
+    fetch_loop_stats,
+    fetch_loop_year_resources,
+)
 import components as cmp
 import pandas as pd
 
@@ -12,6 +19,42 @@ current_year = datetime.now().year
 
 app_ui = ui.page_navbar(
     ui.nav_panel("Live", ui.tags.div(
+        ui.tags.script(ui.HTML("""
+        (function () {
+          let savedScrollY = null;
+          let userInteracted = false;
+
+          function markInteraction() {
+            if (savedScrollY !== null) userInteracted = true;
+          }
+
+          ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (eventName) {
+            document.addEventListener(eventName, markInteraction, {passive: true});
+          });
+
+          document.addEventListener("shiny:busy", function () {
+            if (savedScrollY === null) {
+              savedScrollY = window.scrollY;
+              userInteracted = false;
+            }
+          });
+
+          document.addEventListener("shiny:idle", function () {
+            if (savedScrollY === null) return;
+
+            const targetScrollY = savedScrollY;
+            const shouldRestore = !userInteracted;
+            savedScrollY = null;
+            userInteracted = false;
+
+            if (shouldRestore) {
+              requestAnimationFrame(function () {
+                window.scrollTo(0, targetScrollY);
+              });
+            }
+          });
+        })();
+        """)),
         ui.tags.div(
             ui.input_numeric("refresh_interval", "Refresh interval (s)", value=DEFAULT_REFRESH_SECONDS, min=5, max=300, step=1),
             class_="refresh-container"
@@ -39,7 +82,7 @@ app_ui = ui.page_navbar(
     ui.nav_panel("Loop Data", ui.tags.div(
         ui.tags.div(
             ui.input_select("loop_year", "Year", choices={str(y): str(y) for y in range(current_year, 2018, -1)}),
-            ui.input_select("loop_series", "Series", choices={"1": "Cup", "2": "Xfinity", "3": "Trucks"}),
+            ui.input_select("loop_series", "Series", choices={"1": "Cup", "2": "O'Reilly", "3": "Trucks"}),
             ui.input_select("loop_race", "Race", choices={"0": "Loading..."}),
             class_="loop-inputs-container",
         ),
@@ -63,35 +106,18 @@ def server(input: Inputs, output: Outputs, session: Session):
     def dashboard_data():
         refresh_seconds = input.refresh_interval() or DEFAULT_REFRESH_SECONDS
         reactive.invalidate_later(max(float(refresh_seconds), 1.0))
-
-        return {
-            "feed": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-feed.json")),
-            "flag_data": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-flag-data.json")),
-            "points_data": fetch_json(normalize_url(BASE_URL_DEFAULT, "live/feeds/live-points.json")),
-            "updated_at": datetime.now(),
-        }
+        return fetch_dashboard_data()
 
     @reactive.calc
     @reactive.event(input.loop_year)
     def loop_year_resources():
-        year = input.loop_year()
-        if not year:
-            return {}, {}
-        
-        race_data = fetch_json_cached(normalize_url(BASE_URL_DEFAULT, f"cacher/{year}/race_list_basic.json"))
-        drivers_data = fetch_json_cached(normalize_url(BASE_URL_DEFAULT, "cacher/drivers.json"))
-        
-        driver_list = drivers_data.get("response", []) if isinstance(drivers_data, dict) and "error" not in drivers_data else (drivers_data if isinstance(drivers_data, list) else [])
-        drivers_map = {int(d["Nascar_Driver_ID"]): d.get("Full_Name", "Unknown") for d in driver_list if d.get("Nascar_Driver_ID") is not None and str(d["Nascar_Driver_ID"]).isdigit()}
-        return race_data, drivers_map
+        return fetch_loop_year_resources(input.loop_year())
 
     @reactive.calc
     def loop_lap_data():
-        race_id = input.loop_race()
-        if not race_id or race_id == "0":
-            return None
-        url = normalize_url(BASE_URL_DEFAULT, f"cacher/{input.loop_year()}/{input.loop_series()}/{race_id}/lap-times.json")
-        return fetch_json_cached(url)
+        return fetch_loop_lap_data(
+            input.loop_year(), input.loop_series(), input.loop_race()
+        )
 
     @output
     @render.ui
@@ -133,25 +159,12 @@ def server(input: Inputs, output: Outputs, session: Session):
         
         df = cmp.create_leaderboard_df(feed)
         
-        base_cols = ["Pos", "Start", "Car", "Mfg", "Driver", "Chase", "Gap", "Laps", "Led"]
-        
-        selected_optional_cols = []
-                
-        if input.show_loop_cols():
-            selected_optional_cols.extend([
-                "Avg Pos", "Last Lap", "Best Lap", "Passes", "Passed", "+/-", "T15 Passes", "FLaps", "Gain Laps"
-            ])
-
-        if input.show_speed_cols():
-            selected_optional_cols.extend([
-                "Last Sp", "Best Sp", "Avg Sp", "Restart Sp"
-            ])
-
-        if input.show_status_cols():
-            selected_optional_cols.extend(["Running", "DVP"])
-        
-        final_cols = base_cols + selected_optional_cols
-        valid_cols = [col for col in final_cols if col in df.columns]
+        columns = cmp.leaderboard_columns(
+            input.show_loop_cols(),
+            input.show_speed_cols(),
+            input.show_status_cols(),
+        )
+        valid_cols = [col for col in columns if col in df.columns]
         
         return render.DataGrid(df[valid_cols], selection_mode="none", height="auto")
 
@@ -187,28 +200,20 @@ def server(input: Inputs, output: Outputs, session: Session):
             if race_id not in valid_races:
                 return ui.tags.div(ui.tags.p("Loading race data...", class_="text-muted"))
                 
-        url = normalize_url(BASE_URL_DEFAULT, f"loopstats/prod/{input.loop_year()}/{input.loop_series()}/{race_id}.json")
-        data = fetch_json_cached(url)
+        data = fetch_loop_stats(input.loop_year(), input.loop_series(), race_id)
         
         if isinstance(data, dict) and "error" in data: 
             return cmp.build_error_card(f"Could not load loop data: {data['error']}")
 
-        drivers = data[0].get("drivers", []) if isinstance(data, list) and data else data.get("drivers", [])
+        drivers = extract_loop_stats_drivers(data)
         if not drivers: 
             return ui.tags.div(ui.tags.p("No loop data drivers found for this event."))
 
-        col_mapping = {"Driver": "driver_id", "Finish": "ps", "Closing Pos": "closing_ps", "Mid Pos": "mid_ps", "Start": "start_ps", "Best": "best_ps", "Worst": "worst_ps", "Avg": "avg_ps", "Passes": "passes_gf", "Passed": "passed_gf", "+/-": "passing_diff", "T15 Passes": "quality_passes", "T15 Laps": "top15_laps", "Led": "lead_laps", "FLaps": "fast_laps", "Laps": "laps", "Rating": "rating"}
-
-        rows = []
-        for d in drivers:
-            row = {"Graph": ui.HTML(f'<input type="checkbox" class="driver-select" value="{d.get("driver_id")}" onchange="updateSelectedDrivers()">')}
-            for name, key in col_mapping.items():
-                val = d.get(key, "—")
-                row[name] = drivers_map.get(int(val), f"Unknown ID ({val})") if name == "Driver" and val != "—" and str(val).isdigit() else val
-            rows.append(row)
-            
-        rows.sort(key=lambda x: float(x.get("Finish", 999)) if str(x.get("Finish")).isdigit() else 999)
-        return cmp.build_table_section("Loop Data", cmp.make_sortable_table(["Graph"] + list(col_mapping.keys()), rows, table_id="loop-stats-table"))
+        columns, rows = cmp.create_loop_stats_rows(drivers, drivers_map)
+        return cmp.build_table_section(
+            "Loop Data",
+            cmp.make_sortable_table(columns, rows, table_id="loop-stats-table"),
+        )
 
     def get_base_layout(is_dark):
         return dict(template="plotly_dark" if is_dark else "plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=40, r=40, t=40, b=40))
@@ -299,6 +304,3 @@ def server(input: Inputs, output: Outputs, session: Session):
         return fig
 
 app = App(app_ui, server)
-
-if __name__ == "__main__":
-    app.run()

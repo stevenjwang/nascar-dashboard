@@ -121,6 +121,23 @@ def create_leaderboard_df(feed):
     } for v in vehicles[:40]]
     return pd.DataFrame(rows)
 
+
+def leaderboard_columns(show_loop_cols, show_speed_cols, show_status_cols):
+    columns = ["Pos", "Start", "Car", "Mfg", "Driver", "Chase", "Gap", "Laps", "Led"]
+
+    if show_loop_cols:
+        columns.extend([
+            "Avg Pos", "Last Lap", "Best Lap", "Passes", "Passed", "+/-",
+            "T15 Passes", "FLaps", "Gain Laps",
+        ])
+    if show_speed_cols:
+        columns.extend(["Last Sp", "Best Sp", "Avg Sp", "Restart Sp"])
+    if show_status_cols:
+        columns.extend(["Running", "DVP"])
+
+    return columns
+
+
 def create_points_df(points):
     if not isinstance(points, list):
         return pd.DataFrame([{"Error": "No points standings data available."}])
@@ -142,6 +159,52 @@ def create_points_df(points):
         "Chase": "Yes" if item.get("is_in_chase") else "No",
     } for item in points]
     return pd.DataFrame(rows)
+
+
+def create_loop_stats_rows(drivers, drivers_map):
+    col_mapping = {
+        "Driver": "driver_id",
+        "Finish": "ps",
+        "Closing Pos": "closing_ps",
+        "Mid Pos": "mid_ps",
+        "Start": "start_ps",
+        "Best": "best_ps",
+        "Worst": "worst_ps",
+        "Avg": "avg_ps",
+        "Passes": "passes_gf",
+        "Passed": "passed_gf",
+        "+/-": "passing_diff",
+        "T15 Passes": "quality_passes",
+        "T15 Laps": "top15_laps",
+        "Led": "lead_laps",
+        "FLaps": "fast_laps",
+        "Laps": "laps",
+        "Rating": "rating",
+    }
+
+    rows = []
+    for driver in drivers:
+        row = {
+            "Graph": ui.HTML(
+                f'<input type="checkbox" class="driver-select" '
+                f'value="{driver.get("driver_id")}" '
+                'onchange="updateSelectedDrivers()">'
+            )
+        }
+        for name, key in col_mapping.items():
+            value = driver.get(key, "—")
+            if name == "Driver" and value != "—" and str(value).isdigit():
+                value = drivers_map.get(int(value), f"Unknown ID ({value})")
+            row[name] = value
+        rows.append(row)
+
+    rows.sort(
+        key=lambda row: float(row.get("Finish", 999))
+        if str(row.get("Finish")).isdigit()
+        else 999
+    )
+    return ["Graph"] + list(col_mapping), rows
+
 
 def create_flag_tracker_bar(flag_data, current_lap: int, total_laps: int):
     if not flag_data or not isinstance(flag_data, list):

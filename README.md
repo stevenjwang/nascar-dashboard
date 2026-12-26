@@ -54,6 +54,7 @@ All data is fetched from NASCAR's official JSON endpoints:
 ```
 ├── dashboard.py       # Main Shiny app UI and server logic
 ├── components.py      # Reusable UI components and table builders
+├── services.py        # NASCAR endpoint access and response normalization
 ├── config.py          # Configuration (API URLs, labels, colors)
 ├── utils.py           # Utility functions (data fetching, caching, URL normalization)
 ├── styles.css         # Custom styling and theming
@@ -63,8 +64,9 @@ All data is fetched from NASCAR's official JSON endpoints:
 
 ### Key Modules
 
-- **dashboard.py**: Defines the Shiny app UI (navbar with Live/Loop Data tabs) and all reactive server functions for data fetching, processing, and rendering
-- **components.py**: Custom Shiny UI components (summary cards, tables, error messages) and data frame builders
+- **dashboard.py**: Defines the Shiny app UI and coordinates reactive server functions and rendering
+- **components.py**: Custom Shiny UI components, table builders, and view-data formatting
+- **services.py**: Fetches live and historical NASCAR data and normalizes endpoint responses for the app
 - **config.py**: Centralized configuration including API base URL, default refresh interval, flag state/color mappings, and series/run type labels
 - **utils.py**: Shared utilities for fetching JSON from NASCAR endpoints with caching support and URL normalization
 - **styles.css**: Responsive design, container layouts, card styling, and CSS variables for theming
