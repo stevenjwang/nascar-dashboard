@@ -1,13 +1,26 @@
-from concurrent.futures import ThreadPoolExecutor
+import copy
+import threading
+import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
 
 from config import BASE_URL_DEFAULT
 from utils import fetch_json, fetch_json_cached, normalize_url
 
+LIVE_CACHE_TTL_SECONDS = 10
+LIVE_FAILURE_CACHE_TTL_SECONDS = 5
+LIVE_STALE_MAX_SECONDS = 60
+
 _live_feed_executor = ThreadPoolExecutor(
     max_workers=3,
     thread_name_prefix="nascar-live-feed",
 )
+_live_cache_lock = threading.Lock()
+_live_snapshot_cache = None
+_live_snapshot_expires_at = 0.0
+_live_last_successful_snapshot = None
+_live_last_success_at = 0.0
+_live_refresh_future = None
 
 
 def _validate_records(data, endpoint, key=None, required=True):
@@ -31,6 +44,67 @@ def _validate_records(data, endpoint, key=None, required=True):
 
 
 def fetch_dashboard_data():
+    global _live_snapshot_cache, _live_snapshot_expires_at
+    global _live_last_successful_snapshot, _live_last_success_at
+    global _live_refresh_future
+
+    now = time.monotonic()
+    with _live_cache_lock:
+        if _live_snapshot_cache is not None and _live_snapshot_expires_at > now:
+            return copy.deepcopy(_live_snapshot_cache)
+
+        if _live_refresh_future is None:
+            refresh_future = Future()
+            _live_refresh_future = refresh_future
+            is_refresh_owner = True
+        else:
+            refresh_future = _live_refresh_future
+            is_refresh_owner = False
+
+    if not is_refresh_owner:
+        return copy.deepcopy(refresh_future.result())
+
+    try:
+        data = _fetch_dashboard_data()
+        now = time.monotonic()
+        has_errors = any(
+            isinstance(data.get(name), dict) and "error" in data[name]
+            for name in ("feed", "flag_data", "points_data")
+        )
+
+        with _live_cache_lock:
+            if has_errors:
+                if (
+                    _live_last_successful_snapshot is not None
+                    and now - _live_last_success_at <= LIVE_STALE_MAX_SECONDS
+                ):
+                    data = {
+                        **copy.deepcopy(_live_last_successful_snapshot),
+                        "is_stale": True,
+                    }
+                else:
+                    data["is_stale"] = False
+                cache_ttl = LIVE_FAILURE_CACHE_TTL_SECONDS
+            else:
+                data["is_stale"] = False
+                _live_last_successful_snapshot = copy.deepcopy(data)
+                _live_last_success_at = now
+                cache_ttl = LIVE_CACHE_TTL_SECONDS
+
+            _live_snapshot_cache = data
+            _live_snapshot_expires_at = now + cache_ttl
+            _live_refresh_future = None
+            refresh_future.set_result(data)
+
+        return copy.deepcopy(data)
+    except Exception as exc:
+        with _live_cache_lock:
+            _live_refresh_future = None
+            refresh_future.set_exception(exc)
+        raise
+
+
+def _fetch_dashboard_data():
     urls = {
         "feed": normalize_url(BASE_URL_DEFAULT, "live/feeds/live-feed.json"),
         "flag_data": normalize_url(BASE_URL_DEFAULT, "live/feeds/live-flag-data.json"),

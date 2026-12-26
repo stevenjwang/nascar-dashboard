@@ -94,10 +94,10 @@ All data is fetched from NASCAR's official JSON endpoints:
 ### Running the Dashboard
 
 ```bash
-python dashboard.py
+python -m shiny run dashboard.py
 ```
 
-The dashboard will start and automatically begin fetching live NASCAR data. Open your browser to `http://localhost:8000` (or the URL provided in your terminal).
+The dashboard will start and automatically begin fetching live NASCAR data. Open the URL printed in the terminal, usually `http://127.0.0.1:8000`. Stop the server with Ctrl+C.
 
 ## Usage
 
@@ -117,9 +117,15 @@ The dashboard will start and automatically begin fetching live NASCAR data. Open
 
 ## Performance Considerations
 
-- **Data Caching**: Historical data is cached to reduce API calls
+- **Concurrent Live Fetches**: Independent live endpoints are requested concurrently
+- **Shared Live Snapshot**: Live API results are cached for 10 seconds per app process, and concurrent sessions share one in-flight refresh
+- **Failure Backoff**: Failed live refreshes are briefly cached; the last successful snapshot is shown for up to 60 seconds with a stale-data notice
+- **Bounded API Retries**: Transient network/server failures are retried with request timeouts
+- **Expiring Data Cache**: Successful historical responses use endpoint-specific cache lifetimes; failures are not cached
 - **Reactive Updates**: Only components that depend on changed data are re-rendered
-- **Configurable Refresh**: Adjust refresh interval based on network conditions and desired responsiveness
+- **Configurable Refresh**: Adjust refresh interval from 5 to 300 seconds; server-side limits apply even if a client submits an out-of-range value
+- **Process Scope**: Live request sharing is per process; multi-worker deployments need a shared cache or a single poller to coordinate upstream traffic
+- **Scroll Stability**: Background Shiny updates preserve the current page position unless the user scrolls or interacts during the update
 
 ## Development Roadmap
 

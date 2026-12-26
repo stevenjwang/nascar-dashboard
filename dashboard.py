@@ -1,10 +1,18 @@
+import math
 from datetime import datetime
 
 from shinywidgets import output_widget, render_plotly
 import plotly.graph_objects as go
 from shiny import App, Inputs, Outputs, Session, reactive, render, ui
 
-from config import DEFAULT_REFRESH_SECONDS, RUN_TYPE_LABELS, SERIES_LABELS, FLAG_COLORS
+from config import (
+    DEFAULT_REFRESH_SECONDS,
+    MAX_REFRESH_SECONDS,
+    MIN_REFRESH_SECONDS,
+    RUN_TYPE_LABELS,
+    SERIES_LABELS,
+    FLAG_COLORS,
+)
 from services import (
     extract_loop_stats_drivers,
     fetch_dashboard_data,
@@ -56,7 +64,14 @@ app_ui = ui.page_navbar(
         })();
         """)),
         ui.tags.div(
-            ui.input_numeric("refresh_interval", "Refresh interval (s)", value=DEFAULT_REFRESH_SECONDS, min=5, max=300, step=1),
+            ui.input_numeric(
+                "refresh_interval",
+                "Refresh interval (s)",
+                value=DEFAULT_REFRESH_SECONDS,
+                min=MIN_REFRESH_SECONDS,
+                max=MAX_REFRESH_SECONDS,
+                step=1,
+            ),
             class_="refresh-container"
         ),
         ui.output_ui("session_card"), 
@@ -104,8 +119,17 @@ def server(input: Inputs, output: Outputs, session: Session):
 
     @reactive.calc
     def dashboard_data():
-        refresh_seconds = input.refresh_interval() or DEFAULT_REFRESH_SECONDS
-        reactive.invalidate_later(max(float(refresh_seconds), 1.0))
+        try:
+            refresh_seconds = float(input.refresh_interval())
+        except (TypeError, ValueError):
+            refresh_seconds = DEFAULT_REFRESH_SECONDS
+        if not math.isfinite(refresh_seconds):
+            refresh_seconds = DEFAULT_REFRESH_SECONDS
+        refresh_seconds = min(
+            max(refresh_seconds, MIN_REFRESH_SECONDS),
+            MAX_REFRESH_SECONDS,
+        )
+        reactive.invalidate_later(refresh_seconds)
         return fetch_dashboard_data()
 
     @reactive.calc
@@ -179,7 +203,13 @@ def server(input: Inputs, output: Outputs, session: Session):
     @output
     @render.ui
     def metadata_section():
-        return ui.tags.div(ui.tags.p(f"Last updated {dashboard_data()['updated_at'].strftime('%Y-%m-%d %H:%M:%S')}"))
+        data = dashboard_data()
+        updated_at = data["updated_at"].strftime("%Y-%m-%d %H:%M:%S")
+        if data.get("is_stale"):
+            message = f"Showing cached data from {updated_at}; live refresh is temporarily failing."
+        else:
+            message = f"Last updated {updated_at}"
+        return ui.tags.div(ui.tags.p(message))
     
     @reactive.Effect
     def update_loop_races():
